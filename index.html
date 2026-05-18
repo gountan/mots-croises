@@ -1,0 +1,1825 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Mots croisés — générateur</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --ink-soft: #4a4a48;
+    --ink-faint: #8a8a86;
+    --line-soft: #d8d3ca;
+    --paper: #faf7f2;
+    --paper-2: #f3eee5;
+    --def-fill: oklch(0.55 0.13 40);
+    --def-fill-soft: oklch(0.88 0.06 40);
+    --def-ink: #faf7f2;
+    --black-cell: #1a1a1a;
+    --accent: oklch(0.55 0.13 40);
+    --accent-ink: #faf7f2;
+    --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    overscroll-behavior: none;
+  }
+
+  .app {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex; flex-direction: column;
+  }
+
+  /* ============ Topbar ============ */
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line-soft);
+    background: var(--paper);
+    flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 30;
+  }
+  .brand {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .brand .logo {
+    display: inline-grid;
+    grid-template-columns: repeat(2, 8px);
+    grid-template-rows: repeat(2, 8px);
+    gap: 1.5px;
+    background: var(--ink);
+    padding: 1.5px;
+  }
+  .brand .logo > div {
+    background: #fff;
+  }
+  .brand .logo > div:nth-child(1),
+  .brand .logo > div:nth-child(4) {
+    background: var(--def-fill);
+  }
+  .sep { width: 1px; height: 24px; background: var(--line-soft); }
+
+  .size-input {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 13px;
+  }
+  .size-input input {
+    width: 46px;
+    border: 1px solid var(--line-soft);
+    background: #fff;
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink);
+    -moz-appearance: textfield;
+  }
+  .size-input input::-webkit-outer-spin-button,
+  .size-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .btn {
+    border: 1px solid var(--line-soft);
+    background: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .05s;
+    min-height: 36px;
+  }
+  .btn:hover { background: var(--paper-2); border-color: #c4bdb0; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .btn.primary:hover { background: #333; }
+  .btn.accent { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.accent:hover { background: oklch(0.5 0.13 40); }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn.ghost:hover { background: var(--paper-2); }
+  .btn .icon { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; }
+
+  .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-soft);
+    background: var(--paper-2);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  /* ============ Main ============ */
+  .main {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: 32px 20px 80px;
+    gap: 18px;
+  }
+  .grid-wrap {
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .help {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-faint);
+    display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+  }
+  .help kbd {
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--paper-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: var(--ink);
+  }
+
+  /* ============ Crossword ============ */
+  .xw {
+    display: grid;
+    background: var(--ink);
+    border: 1.5px solid var(--ink);
+    gap: 1.5px;
+    user-select: none;
+  }
+  .xw .c {
+    background: #fff;
+    position: relative;
+    font-family: var(--mono);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background .12s;
+  }
+  .xw .c:hover { background: var(--paper-2); }
+  .xw .c.black { background: var(--ink); cursor: pointer; }
+  .xw .c.black:hover { background: #333; }
+  .xw .c.def {
+    background: var(--def-fill);
+    color: var(--def-ink);
+    font-family: var(--sans);
+    font-size: 11px;
+    line-height: 1.1;
+    text-align: left;
+    overflow: visible;
+    white-space: normal;
+  }
+  .xw .c.def:hover { filter: brightness(0.92); }
+  .xw .c.def .seg-wrap {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    padding: 4px 5px;
+  }
+  .xw .c.def .seg {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    width: 100%;
+    line-height: 1.05;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .xw .c.def .seg .txt {
+    display: block;
+    width: 100%;
+    line-height: 1.1;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  /* Horizontal split for 2-def cells */
+  .xw .c.def.split .seg-wrap { padding: 0; }
+  .xw .c.def.split .seg-wrap::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 1.5px;
+    background: rgba(255,255,255,0.95);
+    pointer-events: none;
+  }
+  .xw .c.def.split .seg { padding: 2px 4px; font-size: 10px; }
+
+  /* Arrows protruding outside the cell */
+  .xw .c .arrow-out {
+    position: absolute;
+    color: var(--def-fill);
+    z-index: 3;
+    pointer-events: none;
+    line-height: 1;
+  }
+  .xw .c .arrow-out svg { display: block; }
+  .xw .c .arrow-out.h {
+    right: -14px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .xw .c .arrow-out.v {
+    bottom: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .xw .c.def.split .arrow-out.h { top: 25%; }
+  .xw .c.def.split .arrow-out.v { left: 50%; }
+
+  /* number in corner */
+  .xw .c .num {
+    position: absolute;
+    top: 3px; left: 4px;
+    font-size: 10px;
+    font-family: var(--mono);
+    font-weight: 500;
+    color: var(--ink-soft);
+    pointer-events: none;
+  }
+  .xw .c.def .num { display: none; }
+
+  /* selection */
+  .xw .c.sel {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+    z-index: 2;
+  }
+  .xw .c.flash {
+    animation: flash 0.4s ease;
+  }
+  @keyframes flash {
+    0% { background: var(--def-fill-soft); }
+    100% { background: #fff; }
+  }
+  .xw .c input.letter-input {
+    width: 100%; height: 100%;
+    border: 0; background: transparent;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+    text-transform: uppercase;
+    padding: 0;
+    outline: none;
+    user-select: text;
+  }
+
+  /* ============ Context menu ============ */
+  .ctx {
+    position: fixed;
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.04);
+    padding: 6px;
+    min-width: 220px;
+    z-index: 100;
+    animation: ctx-in .12s ease-out;
+  }
+  @keyframes ctx-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .ctx-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    padding: 6px 10px 4px;
+  }
+  .ctx-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--ink);
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .ctx-item:hover, .ctx-item.active { background: var(--def-fill-soft); }
+  .ctx-item .preview {
+    width: 24px; height: 24px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #fff;
+  }
+  .ctx-item .preview.empty { background: #fff; border: 1px solid var(--ink); color: var(--ink); }
+  .ctx-item .preview.def { background: var(--def-fill); }
+  .ctx-item .preview.black { background: var(--ink); }
+  .ctx-item .preview.erase { background: var(--paper-2); border: 1px dashed var(--ink-faint); color: var(--ink-faint); }
+  .ctx-item .label { flex: 1; }
+  .ctx-item .hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    background: var(--paper-2);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .ctx-sep {
+    height: 1px;
+    background: var(--line-soft);
+    margin: 4px 6px;
+  }
+
+  /* ============ Modal ============ */
+  .scrim {
+    position: fixed; inset: 0;
+    background: rgba(26,26,26,0.32);
+    backdrop-filter: blur(2px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    padding: 20px;
+    animation: fade-in .15s ease;
+  }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+    padding: 24px 26px 20px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modal-in .18s cubic-bezier(.2,.7,.3,1);
+  }
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 16px;
+  }
+  .modal-head h2 {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 18px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .modal-head .meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+  .modal-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-faint);
+    margin-bottom: 8px;
+  }
+  .dir-pick {
+    display: flex; gap: 8px;
+    margin-bottom: 18px;
+  }
+  .dir-btn {
+    flex: 1;
+    padding: 12px 10px;
+    border: 1.5px solid var(--line-soft);
+    background: #fff;
+    border-radius: 10px;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px;
+    transition: all .12s;
+  }
+  .dir-btn:hover { border-color: var(--ink-soft); }
+  .dir-btn.on {
+    background: var(--def-fill);
+    color: var(--def-ink);
+    border-color: var(--def-fill);
+  }
+  .dir-btn .arrow {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  /* ============ 12-position picker ============ */
+  .modal-label--inline {
+    display: flex; align-items: center; gap: 10px;
+    text-transform: none;
+    letter-spacing: 0;
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .modal-label--inline .pos-mini { display: inline-flex; }
+  .pos-count {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    text-transform: none;
+    letter-spacing: 0.04em;
+    margin-left: 8px;
+  }
+  .pos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .pos-card {
+    position: relative;
+    border: 1.5px solid var(--line-soft);
+    background: #fff;
+    border-radius: 10px;
+    padding: 6px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .12s;
+    min-height: 76px;
+    font-family: inherit;
+  }
+  .pos-card:hover { border-color: var(--ink-soft); background: var(--paper-2); }
+  .pos-card.on {
+    border-color: var(--def-fill);
+    background: var(--def-fill-soft);
+  }
+  .pos-card .pos-badge {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--def-fill);
+    color: var(--def-ink);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pos-preview {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .pos-preview__cell {
+    position: relative;
+    background: var(--def-fill);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .pos-preview__arrow {
+    position: absolute;
+    color: var(--def-fill);
+    line-height: 0;
+    pointer-events: none;
+  }
+  .pos-empty {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-faint);
+    text-align: center;
+    padding: 10px;
+    margin-bottom: 12px;
+    border: 1px dashed var(--line-soft);
+    border-radius: 8px;
+  }
+  .btn[disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* ============ Hyphen (mot composé) ============ */
+  .xw .c.hy-r::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    right: -1.5px;
+    width: 1.5px;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--ink) 0px,
+      var(--ink) 4px,
+      var(--paper) 4px,
+      var(--paper) 8px
+    );
+    z-index: 4;
+    pointer-events: none;
+  }
+  .xw .c.hy-b::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    bottom: -1.5px;
+    height: 1.5px;
+    background: repeating-linear-gradient(
+      to right,
+      var(--ink) 0px,
+      var(--ink) 4px,
+      var(--paper) 4px,
+      var(--paper) 8px
+    );
+    z-index: 4;
+    pointer-events: none;
+  }
+  .ctx-item .preview.hy {
+    background: #fff;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+  .ctx-item .preview.hy.hy-r::after,
+  .ctx-item .preview.hy.hy-b::after {
+    content: '';
+    position: absolute;
+    background: repeating-linear-gradient(
+      to bottom, var(--ink) 0, var(--ink) 3px, transparent 3px, transparent 6px
+    );
+  }
+  .ctx-item .preview.hy.hy-r::after { right: 11px; top: 0; bottom: 0; width: 2px; }
+  .ctx-item .preview.hy.hy-b::after {
+    left: 0; right: 0; top: 11px; height: 2px;
+    background: repeating-linear-gradient(
+      to right, var(--ink) 0, var(--ink) 3px, transparent 3px, transparent 6px
+    );
+  }
+
+  /* ============ Color swatches ============ */
+  .swatches {
+    display: flex;
+    gap: 8px;
+    margin: -6px 0 16px;
+    flex-wrap: wrap;
+  }
+  .swatch {
+    width: 30px; height: 30px;
+    padding: 3px;
+    border: 1.5px solid var(--line-soft);
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color .12s, transform .08s;
+  }
+  .swatch:hover { border-color: var(--ink-soft); }
+  .swatch.on {
+    border-color: var(--ink);
+    border-width: 2px;
+    padding: 2.5px;
+  }
+  .swatch:active { transform: scale(0.94); }
+  .swatch-fill {
+    display: block;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+  }
+
+  /* ============ Double-letter cell ============ */
+  .xw .c.dbl .dbl-tl,
+  .xw .c.dbl .dbl-br {
+    position: absolute;
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .xw .c.dbl .dbl-tl { top: 6px;    left: 6px;  }
+  .xw .c.dbl .dbl-br { bottom: 6px; right: 6px; }
+  .xw .c.dbl .dbl-slash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .xw .c.dbl .dbl-slash svg {
+    width: 100%; height: 100%; display: block;
+  }
+
+  .ctx-item .preview.dbl {
+    background: #fff;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    position: relative;
+    overflow: hidden;
+    font-family: var(--mono);
+    font-size: 9px;
+    line-height: 1;
+  }
+  .ctx-item .preview.dbl::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top right,
+      transparent calc(50% - 0.75px),
+      var(--ink) calc(50% - 0.75px),
+      var(--ink) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    );
+  }
+  .ctx-item .preview.dbl .dbl-a,
+  .ctx-item .preview.dbl .dbl-b {
+    position: absolute;
+    z-index: 1;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .ctx-item .preview.dbl .dbl-a { top: 2px;    left: 3px;  }
+  .ctx-item .preview.dbl .dbl-b { bottom: 2px; right: 3px; }
+
+  .def-input {
+    width: 100%;
+    border: 1.5px solid var(--line-soft);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--sans);
+    font-size: 15px;
+    background: #fff;
+    color: var(--ink);
+    margin-bottom: 14px;
+    transition: border-color .12s;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .def-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .modal-foot {
+    display: flex; gap: 10px; justify-content: flex-end;
+    margin-top: 6px;
+  }
+
+  /* ============ Toasts ============ */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: var(--sans);
+    z-index: 300;
+    animation: toast-in .2s ease;
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translate(-50%, 8px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  /* ============ Print ============ */
+  @media print {
+    .topbar, .help, .toast, .ctx, .scrim { display: none !important; }
+    .main { padding: 0; }
+    body { background: #fff; }
+    * {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+
+  /* ============ Export menu ============ */
+  .export-wrap { position: relative; }
+  .export-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.04);
+    padding: 6px;
+    min-width: 170px;
+    z-index: 50;
+    animation: ctx-in .12s ease-out;
+  }
+  .export-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--ink);
+    white-space: nowrap;
+    font-family: var(--sans);
+  }
+  .export-item:hover { background: var(--def-fill-soft); }
+  .export-item .ext {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    background: var(--paper-2);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* ============ Empty hint ============ */
+  .hint-empty {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink-faint);
+    text-align: center;
+    padding: 18px;
+    border: 1px dashed var(--line-soft);
+    border-radius: 10px;
+    max-width: 420px;
+  }
+  .hint-empty .h1 { font-size: 15px; color: var(--ink); margin-bottom: 4px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="react">
+// ============================================================
+// proto-grid.jsx — grid primitives, arrow shapes, colors
+// ============================================================
+
+// 12 arrow shapes — code is `<exitEdge>-<finalDir>`
+// exitEdge: r/l/d/u (which side of the def cell the arrow leaves)
+// finalDir: r/l/d/u (which direction the arrow ultimately points)
+const POSITIONS = [
+  'r-r', 'r-d', 'r-u',
+  'd-d', 'd-r', 'd-l',
+  'l-l', 'l-d', 'l-u',
+  'u-u', 'u-r', 'u-l',
+];
+
+const ARROWS = {
+  'r-r': { line: 'M0,10 L14,10',           head: '14,5  20,10 14,15' },
+  'r-d': { line: 'M0,10 L10,10 L10,14',    head: '5,14  10,20 15,14' },
+  'r-u': { line: 'M0,10 L10,10 L10,6',     head: '5,6   10,0  15,6'  },
+  'd-d': { line: 'M10,0 L10,14',           head: '5,14  10,20 15,14' },
+  'd-r': { line: 'M10,0 L10,10 L14,10',    head: '14,5  20,10 14,15' },
+  'd-l': { line: 'M10,0 L10,10 L6,10',     head: '6,5   0,10  6,15'  },
+  'l-l': { line: 'M20,10 L6,10',           head: '6,5   0,10  6,15'  },
+  'l-d': { line: 'M20,10 L10,10 L10,14',   head: '5,14  10,20 15,14' },
+  'l-u': { line: 'M20,10 L10,10 L10,6',    head: '5,6   10,0  15,6'  },
+  'u-u': { line: 'M10,20 L10,6',           head: '5,6   10,0  15,6'  },
+  'u-r': { line: 'M10,20 L10,10 L14,10',   head: '14,5  20,10 14,15' },
+  'u-l': { line: 'M10,20 L10,10 L6,10',    head: '6,5   0,10  6,15'  },
+};
+
+const DEF_COLORS = [
+  { name: 'Orange',  value: 'oklch(0.55 0.13 40)'  },
+  { name: 'Bleu',    value: 'oklch(0.52 0.14 240)' },
+  { name: 'Vert',    value: 'oklch(0.5 0.12 155)'  },
+  { name: 'Violet',  value: 'oklch(0.5 0.16 300)'  },
+  { name: 'Rouge',   value: 'oklch(0.53 0.18 25)'  },
+  { name: 'Ardoise', value: 'oklch(0.4 0.025 250)' },
+];
+const DEFAULT_DEF_COLOR = DEF_COLORS[0].value;
+function defColor(d) { return (d && d.color) || DEFAULT_DEF_COLOR; }
+
+function posExit(code) { return code.charAt(0); }
+function posDir(code)  { return code.charAt(2); }
+function posAxis(code) { const d = posDir(code); return (d === 'r' || d === 'l') ? 'h' : 'v'; }
+
+function defPos(d) {
+  if (!d) return 'r-r';
+  if (d.pos) {
+    const p = d.pos;
+    if (POSITIONS.includes(p)) return p;
+    if (p.startsWith('r-')) return 'r-r';
+    if (p.startsWith('l-')) return 'l-l';
+    if (p.startsWith('d-')) return 'd-d';
+    if (p.startsWith('u-')) return 'u-u';
+  }
+  if (d.dir === 'h') return 'r-r';
+  if (d.dir === 'v') return 'd-d';
+  return 'r-r';
+}
+
+function arrowStyleFor(code, size = 20) {
+  const half = -size;
+  const exit = posExit(code);
+  if (exit === 'r') return { right: half,  top: '50%', transform: 'translateY(-50%)', width: size, height: size };
+  if (exit === 'l') return { left:  half,  top: '50%', transform: 'translateY(-50%)', width: size, height: size };
+  if (exit === 'd') return { bottom: half, left: '50%', transform: 'translateX(-50%)', width: size, height: size };
+  if (exit === 'u') return { top: half,    left: '50%', transform: 'translateX(-50%)', width: size, height: size };
+  return {};
+}
+
+function ArrowSvg({ code, size = 20, stroke = 2.5 }) {
+  const def = ARROWS[code];
+  if (!def) return null;
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" style={{ display: 'block', overflow: 'visible' }}>
+      <path d={def.line} stroke="currentColor" strokeWidth={stroke} fill="none" strokeLinejoin="miter" strokeLinecap="butt" />
+      <polygon points={def.head} fill="currentColor" />
+    </svg>
+  );
+}
+
+function FitText({ text, max = 13, min = 6 }) {
+  const boxRef = React.useRef(null);
+  const innerRef = React.useRef(null);
+  const [size, setSize] = React.useState(max);
+
+  const measure = React.useCallback(() => {
+    const box = boxRef.current;
+    const inner = innerRef.current;
+    if (!box || !inner) return;
+    const fits = (px) => {
+      inner.style.fontSize = px + 'px';
+      return inner.scrollWidth  <= box.clientWidth  + 0.5 &&
+             inner.scrollHeight <= box.clientHeight + 0.5;
+    };
+    let lo = min, hi = max, best = min;
+    if (fits(hi)) { best = hi; }
+    else {
+      while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (fits(mid)) { best = mid; lo = mid + 1; }
+        else { hi = mid - 1; }
+      }
+    }
+    inner.style.fontSize = best + 'px';
+    setSize(best);
+  }, [text, max, min]);
+
+  React.useLayoutEffect(() => { measure(); }, [measure]);
+
+  React.useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [measure]);
+
+  return (
+    <span
+      ref={boxRef}
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: '100%', height: '100%', boxSizing: 'border-box',
+      }}
+    >
+      <span ref={innerRef} style={{ display: 'block', lineHeight: 1.1, textAlign: 'center', wordBreak: 'break-word', overflowWrap: 'anywhere', hyphens: 'auto' }}>
+        {text}
+      </span>
+    </span>
+  );
+}
+
+function XWCell({ r, c, cell, selected, cellSize, onClick, onContext, onLetterChange, editing, focusRef, showLetters }) {
+  const cls = [
+    'c',
+    cell.t === 'b' && 'black',
+    cell.t === 'd' && 'def',
+    cell.t === 'd' && cell.defs && cell.defs.length > 1 && 'split',
+    cell.t === 'l' && cell.dbl && 'dbl',
+    cell.hyR && 'hy-r',
+    cell.hyB && 'hy-b',
+    selected && 'sel',
+  ].filter(Boolean).join(' ');
+
+  const pressRef = React.useRef(null);
+  const movedRef = React.useRef(false);
+
+  const onPointerDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    movedRef.current = false;
+    const start = { x: e.clientX, y: e.clientY };
+    pressRef.current = setTimeout(() => {
+      pressRef.current = null;
+      if (!movedRef.current) onContext(r, c, { clientX: start.x, clientY: start.y });
+    }, 480);
+  };
+  const onPointerMove = () => { if (pressRef.current) movedRef.current = true; };
+  const onPointerUp = () => {
+    if (pressRef.current) { clearTimeout(pressRef.current); pressRef.current = null; }
+  };
+  const onContextMenu = (e) => {
+    e.preventDefault();
+    if (pressRef.current) { clearTimeout(pressRef.current); pressRef.current = null; }
+    onContext(r, c, { clientX: e.clientX, clientY: e.clientY });
+  };
+
+  let inner = null;
+  const cellStyle = { width: cellSize, height: cellSize };
+
+  if (cell.t === 'd' && cell.defs && cell.defs.length) {
+    const multi = cell.defs.length > 1;
+    cellStyle.backgroundColor = defColor(cell.defs[0]);
+    inner = (
+      <React.Fragment>
+        <div className="seg-wrap">
+          {cell.defs.map((d, i) => (
+            <div key={i} className="seg" style={{ backgroundColor: defColor(d) }}>
+              <FitText text={d.text} max={multi ? 11 : 14} min={6} />
+            </div>
+          ))}
+        </div>
+        {cell.defs.map((d, i) => {
+          const code = defPos(d);
+          return (
+            <span key={'a'+i} className="arrow-out" style={{ ...arrowStyleFor(code, 20), color: defColor(d) }}>
+              <ArrowSvg code={code} size={20} />
+            </span>
+          );
+        })}
+      </React.Fragment>
+    );
+  } else if (cell.t === 'l') {
+    if (cell.dbl) {
+      inner = (
+        <React.Fragment>
+          <span className="dbl-slash">
+            <svg viewBox="0 0 10 10" preserveAspectRatio="none">
+              <line x1="10" y1="0" x2="0" y2="10" stroke="currentColor" strokeWidth="0.4" vectorEffect="non-scaling-stroke" style={{ stroke: 'var(--ink)', strokeWidth: 1.5 }} />
+            </svg>
+          </span>
+          <span className="dbl-tl">{showLetters ? (cell.letter  || '') : ''}</span>
+          <span className="dbl-br">{showLetters ? (cell.letter2 || '') : ''}</span>
+        </React.Fragment>
+      );
+    } else if (editing && selected) {
+      inner = (
+        <input
+          ref={focusRef}
+          className="letter-input"
+          maxLength={1}
+          value={cell.letter || ''}
+          onChange={(e) => onLetterChange(r, c, e.target.value.toUpperCase().slice(0,1))}
+          autoFocus
+        />
+      );
+    } else {
+      inner = (
+        <React.Fragment>
+          {showLetters ? (cell.letter || '') : ''}
+        </React.Fragment>
+      );
+    }
+  }
+
+  return (
+    <div
+      className={cls}
+      style={cellStyle}
+      data-r={r}
+      data-c={c}
+      onClick={(e) => onClick(r, c, e)}
+      onContextMenu={onContextMenu}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+    >
+      {inner}
+    </div>
+  );
+}
+
+function XWGrid({ cols, rows, cells, selected, cellSize, editingLetter, onClick, onContext, onLetterChange, showLetters }) {
+  const cellEls = [];
+  const inputRef = React.useRef(null);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const key = `${r},${c}`;
+      const cell = cells[key] || { t: 'l' };
+      const isSel = selected && selected.r === r && selected.c === c;
+      cellEls.push(
+        <XWCell key={key} r={r} c={c} cell={cell} selected={isSel} cellSize={cellSize}
+          onClick={onClick} onContext={onContext} onLetterChange={onLetterChange}
+          editing={editingLetter} focusRef={isSel ? inputRef : null} showLetters={showLetters} />
+      );
+    }
+  }
+  return (
+    <div className="xw" style={{
+      gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
+      gridTemplateRows:    `repeat(${rows}, ${cellSize}px)`,
+    }}>
+      {cellEls}
+    </div>
+  );
+}
+
+function withNumbers(cells, cols, rows) {
+  const out = {};
+  let n = 1;
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const key = `${r},${c}`;
+      out[key] = { ...(cells[key] || { t: 'l' }), n: undefined };
+    }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = out[`${r},${c}`];
+      if (cell.t !== 'l') continue;
+      const left  = c > 0 ? out[`${r},${c-1}`] : { t: 'b' };
+      const top   = r > 0 ? out[`${r-1},${c}`] : { t: 'b' };
+      const right = c < cols - 1 ? out[`${r},${c+1}`] : null;
+      const bot   = r < rows - 1 ? out[`${r+1},${c}`] : null;
+      const startsH = (left.t === 'd' || left.t === 'b') && right && right.t === 'l';
+      const startsV = (top.t  === 'd' || top.t  === 'b') && bot   && bot.t   === 'l';
+      if (startsH || startsV) cell.n = n++;
+    }
+  }
+  return out;
+}
+
+// ============================================================
+// Export helpers
+// ============================================================
+
+function svgCellText(text, x, y, w, h, color) {
+  const fontSize = h > 38 ? 11 : 9;
+  const charW = fontSize * 0.62;
+  const maxChars = Math.max(1, Math.floor((w - 8) / charW));
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const candidate = line ? line + ' ' + word : word;
+    if (candidate.length <= maxChars) { line = candidate; }
+    else { if (line) lines.push(line); line = word; }
+  }
+  if (line) lines.push(line);
+  const lh = fontSize + 2;
+  const startY = y + h / 2 - (lines.length * lh) / 2 + fontSize;
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return lines.map((l, i) =>
+    `<text x="${x + w/2}" y="${startY + i*lh}" font-family="sans-serif" font-size="${fontSize}" fill="${color}" text-anchor="middle">${esc(l)}</text>`
+  ).join('\n');
+}
+
+function generateSvg(cells, cols, rows) {
+  const cs = 64, gap = 1.5, border = 1.5, step = cs + gap;
+  const W = border * 2 + cols * cs + (cols - 1) * gap;
+  const H = border * 2 + rows * cs + (rows - 1) * gap;
+  const INK = '#1a1a1a';
+  const PAPER_COLOR = '#faf7f2';
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  // Resolve oklch() → rgb() via computed style (SVG attributes don't support oklch)
+  const colorCache = {};
+  const rc = (cssColor) => {
+    if (!colorCache[cssColor]) {
+      const el = document.createElement('div');
+      el.style.cssText = `position:absolute;visibility:hidden;color:${cssColor}`;
+      document.body.appendChild(el);
+      colorCache[cssColor] = getComputedStyle(el).color || cssColor;
+      document.body.removeChild(el);
+    }
+    return colorCache[cssColor];
+  };
+
+  const parts = [];
+  // Arrows drawn last so they appear on top of all cells
+  const arrowParts = [];
+
+  parts.push(`<rect width="${W}" height="${H}" fill="${INK}"/>`);
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const key = `${r},${c}`;
+      const cell = cells[key] || { t: 'l' };
+      const x = border + c * step;
+      const y = border + r * step;
+
+      if (cell.t === 'b') {
+        // ink cell — already covered by background rect
+      } else if (cell.t === 'l') {
+        parts.push(`<rect x="${x}" y="${y}" width="${cs}" height="${cs}" fill="white"/>`);
+        if (cell.dbl) {
+          parts.push(`<line x1="${x+cs}" y1="${y}" x2="${x}" y2="${y+cs}" stroke="${INK}" stroke-width="1.5"/>`);
+          if (cell.letter)  parts.push(`<text x="${x+8}"    y="${y+30}"    font-family="monospace" font-size="22" font-weight="500" fill="${INK}">${esc(cell.letter)}</text>`);
+          if (cell.letter2) parts.push(`<text x="${x+cs-8}" y="${y+cs-6}"  font-family="monospace" font-size="22" font-weight="500" fill="${INK}" text-anchor="end">${esc(cell.letter2)}</text>`);
+        } else if (cell.letter) {
+          parts.push(`<text x="${x+cs/2}" y="${y+cs/2+11}" font-family="monospace" font-size="28" font-weight="500" fill="${INK}" text-anchor="middle">${esc(cell.letter)}</text>`);
+        }
+      } else if (cell.t === 'd' && cell.defs && cell.defs.length) {
+        const multi = cell.defs.length > 1;
+        if (multi) {
+          const c0 = rc(defColor(cell.defs[0])), c1 = rc(defColor(cell.defs[1]));
+          parts.push(`<rect x="${x}" y="${y}"       width="${cs}" height="${cs/2}" fill="${c0}"/>`);
+          parts.push(`<rect x="${x}" y="${y+cs/2}"  width="${cs}" height="${cs/2}" fill="${c1}"/>`);
+          parts.push(`<line x1="${x}" y1="${y+cs/2}" x2="${x+cs}" y2="${y+cs/2}" stroke="white" stroke-width="1.5" opacity="0.95"/>`);
+          parts.push(svgCellText(cell.defs[0].text, x, y,      cs, cs/2, PAPER_COLOR));
+          parts.push(svgCellText(cell.defs[1].text, x, y+cs/2, cs, cs/2, PAPER_COLOR));
+        } else {
+          parts.push(`<rect x="${x}" y="${y}" width="${cs}" height="${cs}" fill="${rc(defColor(cell.defs[0]))}"/>`);
+          parts.push(svgCellText(cell.defs[0].text, x, y, cs, cs, PAPER_COLOR));
+        }
+        // Collect arrows to draw after all cells
+        for (const d of cell.defs) {
+          const code = defPos(d), ac = rc(defColor(d)), sz = 20;
+          const exit = posExit(code);
+          let ax, ay;
+          if      (exit === 'r') { ax = x + cs;           ay = y + cs/2 - sz/2; }
+          else if (exit === 'l') { ax = x - sz;            ay = y + cs/2 - sz/2; }
+          else if (exit === 'd') { ax = x + cs/2 - sz/2;  ay = y + cs; }
+          else                   { ax = x + cs/2 - sz/2;  ay = y - sz; }
+          const ad = ARROWS[code];
+          arrowParts.push(`<g transform="translate(${ax},${ay})"><path d="${ad.line}" stroke="${ac}" stroke-width="2.5" fill="none" stroke-linejoin="miter" stroke-linecap="butt"/><polygon points="${ad.head}" fill="${ac}"/></g>`);
+        }
+      }
+
+      if (cell.hyR && c < cols - 1) {
+        const hx = x + cs + gap / 2;
+        parts.push(`<line x1="${hx}" y1="${y}" x2="${hx}" y2="${y+cs}" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 4"/>`);
+      }
+      if (cell.hyB && r < rows - 1) {
+        const hy = y + cs + gap / 2;
+        parts.push(`<line x1="${x}" y1="${hy}" x2="${x+cs}" y2="${hy}" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 4"/>`);
+      }
+    }
+  }
+
+  // Arrows on top, with overflow visible
+  const allParts = [...parts, ...arrowParts];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="visible">\n${allParts.join('\n')}\n</svg>`;
+}
+
+function ExportDropdown({ onPick, onClose }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) onClose();
+    };
+    setTimeout(() => document.addEventListener('pointerdown', handler), 0);
+    return () => document.removeEventListener('pointerdown', handler);
+  }, []);
+
+  const items = [
+    { fmt: 'pdf', label: 'PDF',  desc: 'via impression' },
+    { fmt: 'png', label: 'PNG',  desc: 'image haute-def' },
+    { fmt: 'svg', label: 'SVG',  desc: 'vecteur' },
+  ];
+  return (
+    <div className="export-menu" ref={ref}>
+      {items.map(({ fmt, label, desc }) => (
+        <div key={fmt} className="export-item" onClick={() => { onPick(fmt); onClose(); }}>
+          {desc}
+          <span className="ext">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ============================================================
+// proto-app.jsx — application shell, modals, context menu
+// ============================================================
+
+const STORAGE_KEY = 'xw-proto-b-v1';
+const DEFAULT_COLS = 9;
+const DEFAULT_ROWS = 7;
+const CELL_SIZE = 64;
+
+function emptyCells(cols, rows) {
+  const o = {};
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      o[`${r},${c}`] = { t: 'l' };
+  return o;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+function saveState(s) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch(e) {}
+}
+
+function App() {
+  const initial = loadState();
+  const [cols, setCols] = React.useState(initial?.cols ?? DEFAULT_COLS);
+  const [rows, setRows] = React.useState(initial?.rows ?? DEFAULT_ROWS);
+  const [cells, setCells] = React.useState(initial?.cells ?? emptyCells(DEFAULT_COLS, DEFAULT_ROWS));
+  const [selected, setSelected] = React.useState(null);
+  const [ctxMenu, setCtxMenu] = React.useState(null);
+  const [defModal, setDefModal] = React.useState(null);
+  const [editingLetter, setEditingLetter] = React.useState(false);
+  const [showLetters, setShowLetters] = React.useState(true);
+  const [toast, setToast] = React.useState(null);
+  const [pendingSize, setPendingSize] = React.useState({ cols, rows });
+
+  const numbered = React.useMemo(() => withNumbers(cells, cols, rows), [cells, cols, rows]);
+
+  React.useEffect(() => { saveState({ cols, rows, cells }); }, [cols, rows, cells]);
+
+  React.useEffect(() => {
+    if (!ctxMenu) return;
+    const onDown = (e) => {
+      if (e.target.closest('.ctx')) return;
+      setCtxMenu(null);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setCtxMenu(null); };
+    setTimeout(() => {
+      document.addEventListener('pointerdown', onDown);
+      document.addEventListener('keydown', onKey);
+    }, 0);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [ctxMenu]);
+
+  React.useEffect(() => {
+    const onKey = (e) => {
+      if (defModal) return;
+      if (!selected) return;
+      const { r, c } = selected;
+      const key = `${r},${c}`;
+      const cell = cells[key] || { t: 'l' };
+      if (e.key === 'Escape') { setSelected(null); setEditingLetter(false); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); move(0, 1); return; }
+      if (e.key === 'ArrowLeft')  { e.preventDefault(); move(0, -1); return; }
+      if (e.key === 'ArrowDown')  { e.preventDefault(); move(1, 0); return; }
+      if (e.key === 'ArrowUp')    { e.preventDefault(); move(-1, 0); return; }
+      if (e.key === 'Tab') { e.preventDefault(); move(0, e.shiftKey ? -1 : 1); return; }
+      if (cell.t !== 'l' || (!editingLetter && !cell.dbl)) {
+        if (e.key.toLowerCase() === 'l') { setCellAt(r, c, { t: 'l' }); return; }
+        if (e.key.toLowerCase() === 'd') { openDefModal(r, c); return; }
+        if (e.key.toLowerCase() === 'n') { setCellAt(r, c, { t: 'b' }); return; }
+        if (e.key === 'Backspace' || e.key === 'Delete') { setCellAt(r, c, { t: 'l' }); return; }
+      }
+      if (cell.t === 'l' && /^[a-zA-ZàâäéèêëîïôöùûüçÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]$/.test(e.key)) {
+        e.preventDefault();
+        const up = e.key.toUpperCase();
+        if (cell.dbl) {
+          if (!cell.letter) setCellAt(r, c, { ...cell, letter: up });
+          else if (!cell.letter2) setCellAt(r, c, { ...cell, letter2: up });
+          else { setCellAt(r, c, { ...cell, letter: up, letter2: '' }); }
+        } else {
+          setCellAt(r, c, { ...cell, letter: up });
+          move(0, 1);
+        }
+        return;
+      }
+      if (e.key === 'Backspace' && cell.t === 'l') {
+        e.preventDefault();
+        if (cell.dbl) {
+          if (cell.letter2) setCellAt(r, c, { ...cell, letter2: '' });
+          else if (cell.letter) setCellAt(r, c, { ...cell, letter: '' });
+          else move(0, -1);
+        } else {
+          if (cell.letter) setCellAt(r, c, { ...cell, letter: '' });
+          else move(0, -1);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const move = (dr, dc) => {
+    if (!selected) return;
+    let r = selected.r + dr, c = selected.c + dc;
+    if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+    setSelected({ r, c });
+  };
+
+  const setCellAt = (r, c, newCell) => {
+    setCells(prev => ({ ...prev, [`${r},${c}`]: newCell }));
+  };
+
+  const onCellClick = (r, c, e) => {
+    const key = `${r},${c}`;
+    const cell = cells[key] || { t: 'l' };
+    if (selected && selected.r === r && selected.c === c) {
+      if (cell.t === 'l' && !cell.dbl) setEditingLetter(true);
+      else if (cell.t === 'd') openDefModal(r, c);
+    } else {
+      setSelected({ r, c });
+      setEditingLetter(cell.t === 'l' && !cell.dbl);
+    }
+  };
+
+  const onCellContext = (r, c, ev) => {
+    setSelected({ r, c });
+    setEditingLetter(false);
+    setCtxMenu({ r, c, x: ev.clientX, y: ev.clientY });
+  };
+
+  const onCtxChoice = (action) => {
+    if (!ctxMenu) return;
+    const { r, c } = ctxMenu;
+    const key = `${r},${c}`;
+    const cur = cells[key] || { t: 'l' };
+    if (action === 'letter') setCellAt(r, c, { ...cur, t: 'l', dbl: false, defs: undefined });
+    else if (action === 'black') setCellAt(r, c, { ...cur, t: 'b', defs: undefined, letter: undefined, letter2: undefined, dbl: false });
+    else if (action === 'erase') setCellAt(r, c, { t: 'l' });
+    else if (action === 'def') { openDefModal(r, c); setCtxMenu(null); return; }
+    else if (action === 'dbl') {
+      const nextDbl = !cur.dbl;
+      setCellAt(r, c, { ...cur, t: 'l', dbl: nextDbl, defs: undefined,
+        letter2: nextDbl ? (cur.letter2 || '') : undefined });
+      flash(nextDbl ? 'Case double' : 'Case simple');
+    }
+    else if (action === 'hy-r') {
+      setCellAt(r, c, { ...cur, hyR: !cur.hyR });
+      flash(cur.hyR ? 'Tiret retiré' : 'Tiret à droite');
+    }
+    else if (action === 'hy-b') {
+      setCellAt(r, c, { ...cur, hyB: !cur.hyB });
+      flash(cur.hyB ? 'Tiret retiré' : 'Tiret en bas');
+    }
+    setCtxMenu(null);
+  };
+
+  const openDefModal = (r, c) => {
+    const key = `${r},${c}`;
+    const cell = cells[key] || { t: 'l' };
+    const defs = cell.defs && cell.defs.length
+      ? cell.defs.map(d => ({ pos: defPos(d), text: d.text || '', color: d.color || DEFAULT_DEF_COLOR }))
+      : [];
+    setDefModal({ r, c, defs });
+    setCtxMenu(null);
+  };
+
+  const saveDefModal = (defs) => {
+    if (!defModal) return;
+    const { r, c } = defModal;
+    const filtered = defs
+      .filter(d => d.text.trim().length)
+      .map(d => ({ pos: d.pos, text: d.text.trim(), color: d.color || DEFAULT_DEF_COLOR }));
+    if (filtered.length === 0) {
+      setCellAt(r, c, { t: 'l' });
+    } else {
+      setCellAt(r, c, { t: 'd', defs: filtered });
+    }
+    setDefModal(null);
+    flash('Définition enregistrée');
+  };
+
+  const onLetterChange = (r, c, v) => {
+    const cell = cells[`${r},${c}`] || { t: 'l' };
+    setCellAt(r, c, { ...cell, t: 'l', letter: v });
+    if (v) {
+      setTimeout(() => {
+        if (c + 1 < cols) setSelected({ r, c: c + 1 });
+      }, 0);
+    }
+  };
+
+  const applySize = () => {
+    let nc = Math.max(2, Math.min(30, +pendingSize.cols || cols));
+    let nr = Math.max(2, Math.min(30, +pendingSize.rows || rows));
+    if (nc === cols && nr === rows) return;
+    if (Object.values(cells).some(c => c.t !== 'l' || c.letter || c.defs)) {
+      if (!confirm(`Redimensionner en ${nc}×${nr} ? Les cases hors de la nouvelle grille seront perdues.`)) return;
+    }
+    const next = {};
+    for (let r = 0; r < nr; r++)
+      for (let c = 0; c < nc; c++)
+        next[`${r},${c}`] = cells[`${r},${c}`] || { t: 'l' };
+    setCols(nc); setRows(nr); setCells(next);
+    flash(`Grille ${nc}×${nr}`);
+  };
+
+  const newGrid = () => {
+    if (!confirm('Effacer toute la grille ?')) return;
+    setCells(emptyCells(cols, rows));
+    setSelected(null);
+    flash('Nouvelle grille');
+  };
+
+  const flash = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 1600);
+  };
+
+  const exportGrid = (fmt) => {
+    if (fmt === 'pdf') {
+      window.print();
+      return;
+    }
+    if (fmt === 'png') {
+      const svg = generateSvg(cells, cols, rows);
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const scale = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width  = img.width  * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = 'mots-croises.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+      return;
+    }
+    if (fmt === 'svg') {
+      const svg = generateSvg(cells, cols, rows);
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      const a = document.createElement('a');
+      a.download = 'mots-croises.svg';
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+  };
+
+  return (
+    <div className="app">
+      <Topbar
+        cols={pendingSize.cols} rows={pendingSize.rows}
+        onColsChange={v => setPendingSize(s => ({ ...s, cols: v }))}
+        onRowsChange={v => setPendingSize(s => ({ ...s, rows: v }))}
+        onApplySize={applySize}
+        onNew={newGrid}
+        showLetters={showLetters}
+        onToggleResolution={() => { setShowLetters(s => !s); flash(showLetters ? 'Mode résolution' : 'Lettres visibles'); }}
+        onExport={exportGrid}
+      />
+
+      <div className="main">
+        <div className="grid-wrap">
+          <XWGrid
+            cols={cols} rows={rows}
+            cells={numbered}
+            selected={selected}
+            cellSize={CELL_SIZE}
+            editingLetter={editingLetter}
+            onClick={onCellClick}
+            onContext={onCellContext}
+            onLetterChange={onLetterChange}
+            showLetters={showLetters}
+          />
+        </div>
+
+        <div className="help">
+          <span><kbd>clic droit</kbd> / <kbd>appui long</kbd> menu</span>
+          <span><kbd>D</kbd> définition</span>
+          <span><kbd>N</kbd> case noire</span>
+          <span><kbd>L</kbd> lettre</span>
+          <span><kbd>↑↓←→</kbd> navigation</span>
+          <span><kbd>⌫</kbd> effacer</span>
+        </div>
+      </div>
+
+      {ctxMenu && (
+        <CtxMenu
+          x={ctxMenu.x} y={ctxMenu.y}
+          r={ctxMenu.r} c={ctxMenu.c}
+          cols={cols} rows={rows}
+          cell={cells[`${ctxMenu.r},${ctxMenu.c}`] || { t: 'l' }}
+          onChoice={onCtxChoice}
+        />
+      )}
+
+      {defModal && (
+        <DefModal
+          r={defModal.r} c={defModal.c}
+          defs={defModal.defs}
+          onCancel={() => setDefModal(null)}
+          onSave={saveDefModal}
+        />
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+function Topbar({ cols, rows, onColsChange, onRowsChange, onApplySize, onNew, showLetters, onToggleResolution, onExport }) {
+  const [exportOpen, setExportOpen] = React.useState(false);
+  return (
+    <div className="topbar">
+      <div className="brand">
+        <span className="logo"><div/><div/><div/><div/></span>
+        <span>CrossWord</span>
+      </div>
+      <div className="sep" />
+      <div className="size-input">
+        <input type="number" value={cols} min="2" max="30"
+               onChange={e => onColsChange(e.target.value)}
+               onBlur={onApplySize}
+               onKeyDown={e => e.key === 'Enter' && onApplySize()} />
+        <span style={{ color: 'var(--ink-faint)' }}>×</span>
+        <input type="number" value={rows} min="2" max="30"
+               onChange={e => onRowsChange(e.target.value)}
+               onBlur={onApplySize}
+               onKeyDown={e => e.key === 'Enter' && onApplySize()} />
+        <button className="btn ghost" onClick={onApplySize} style={{ padding: '6px 10px' }}>↻</button>
+      </div>
+      <div className="sep" />
+      <button className="btn ghost" onClick={onNew}>nouvelle grille</button>
+
+      <div className="right">
+        <button className={`btn ${showLetters ? '' : 'primary'}`} onClick={onToggleResolution}>
+          <span className="icon">{showLetters ? '👁' : '✦'}</span>
+          {showLetters ? 'mode résolution' : 'afficher lettres'}
+        </button>
+        <div className="export-wrap">
+          <button className="btn" onClick={() => setExportOpen(s => !s)}>
+            <span className="icon">⇣</span> exporter
+          </button>
+          {exportOpen && (
+            <ExportDropdown
+              onPick={onExport}
+              onClose={() => setExportOpen(false)}
+            />
+          )}
+        </div>
+        <span className="badge">auto-sauvé</span>
+      </div>
+    </div>
+  );
+}
+
+function CtxMenu({ x, y, r, c, cols, rows, cell, onChoice }) {
+  const currentType = cell.t;
+  const hyR = !!cell.hyR;
+  const hyB = !!cell.hyB;
+  const canHyR = c < cols - 1;
+  const canHyB = r < rows - 1;
+
+  const ref = React.useRef(null);
+  const [pos, setPos] = React.useState({ x, y });
+  React.useLayoutEffect(() => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    let nx = x + 8, ny = y + 4;
+    if (nx + rect.width > vw - 8) nx = x - rect.width - 8;
+    if (ny + rect.height > vh - 8) ny = vh - rect.height - 8;
+    if (nx < 8) nx = 8;
+    if (ny < 8) ny = 8;
+    setPos({ x: nx, y: ny });
+  }, [x, y]);
+
+  return (
+    <div className="ctx" ref={ref} style={{ left: pos.x, top: pos.y }}>
+      <div className="ctx-title">Case [{r+1}, {c+1}]</div>
+      <div className={`ctx-item ${currentType === 'l' ? 'active' : ''}`} onClick={() => onChoice('letter')}>
+        <span className="preview empty">A</span>
+        <span className="label">Lettre</span>
+        <span className="hint">L</span>
+      </div>
+      <div className={`ctx-item ${currentType === 'd' ? 'active' : ''}`} onClick={() => onChoice('def')}>
+        <span className="preview def">def</span>
+        <span className="label">Définition…</span>
+        <span className="hint">D</span>
+      </div>
+      <div className={`ctx-item ${cell.t === 'l' && cell.dbl ? 'active' : ''}`} onClick={() => onChoice('dbl')}>
+        <span className="preview dbl">
+          <span className="dbl-a">A</span>
+          <span className="dbl-b">B</span>
+        </span>
+        <span className="label">Case double (2&nbsp;lettres)</span>
+      </div>
+      <div className={`ctx-item ${currentType === 'b' ? 'active' : ''}`} onClick={() => onChoice('black')}>
+        <span className="preview black"></span>
+        <span className="label">Case noire</span>
+        <span className="hint">N</span>
+      </div>
+
+      {(canHyR || canHyB) && (
+        <React.Fragment>
+          <div className="ctx-sep" />
+          <div className="ctx-title">Tiret (mot composé)</div>
+          {canHyR && (
+            <div className={`ctx-item ${hyR ? 'active' : ''}`} onClick={() => onChoice('hy-r')}>
+              <span className="preview hy hy-r"></span>
+              <span className="label">Tiret à droite</span>
+            </div>
+          )}
+          {canHyB && (
+            <div className={`ctx-item ${hyB ? 'active' : ''}`} onClick={() => onChoice('hy-b')}>
+              <span className="preview hy hy-b"></span>
+              <span className="label">Tiret en bas</span>
+            </div>
+          )}
+        </React.Fragment>
+      )}
+
+      <div className="ctx-sep" />
+      <div className="ctx-item" onClick={() => onChoice('erase')}>
+        <span className="preview erase">↺</span>
+        <span className="label">Effacer</span>
+        <span className="hint">⌫</span>
+      </div>
+    </div>
+  );
+}
+
+function DefModal({ r, c, defs: initialDefs, onCancel, onSave }) {
+  const [picks, setPicks] = React.useState(initialDefs.slice(0, 2));
+  const inputRefs = React.useRef({});
+  const lastPickedRef = React.useRef(picks[0]?.pos || null);
+
+  React.useEffect(() => {
+    const target = lastPickedRef.current;
+    if (target && inputRefs.current[target]) {
+      setTimeout(() => inputRefs.current[target]?.focus(), 40);
+    }
+  }, [picks.length]);
+
+  const togglePos = (code) => {
+    setPicks(prev => {
+      const existing = prev.find(p => p.pos === code);
+      if (existing) return prev.filter(p => p.pos !== code);
+      const newPick = { pos: code, text: '', color: DEFAULT_DEF_COLOR };
+      if (prev.length >= 2) {
+        lastPickedRef.current = code;
+        return [prev[1], newPick];
+      }
+      lastPickedRef.current = code;
+      return [...prev, newPick];
+    });
+  };
+
+  const setText = (code, value) => {
+    setPicks(prev => prev.map(p => p.pos === code ? { ...p, text: value } : p));
+  };
+
+  const setColor = (code, value) => {
+    setPicks(prev => prev.map(p => p.pos === code ? { ...p, color: value } : p));
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); doSave(); }
+  };
+  const doSave = () => onSave(picks);
+  const pickedCodes = picks.map(p => p.pos);
+
+  return (
+    <div className="scrim" onClick={(e) => { if (e.target.classList.contains('scrim')) onCancel(); }}>
+      <div className="modal" onKeyDown={onKeyDown}>
+        <div className="modal-head">
+          <h2>Définition</h2>
+          <span className="meta">case [{r+1}, {c+1}]</span>
+        </div>
+
+        <div className="modal-label">
+          Position de la flèche
+          <span className="pos-count">
+            {picks.length}/2 sélectionnée{picks.length > 1 ? 's' : ''}
+          </span>
+        </div>
+        <PositionPicker picked={pickedCodes} onToggle={togglePos} />
+
+        {picks.length === 0 && (
+          <div className="pos-empty">Choisissez une flèche pour saisir la définition.</div>
+        )}
+
+        {picks.map((p) => (
+          <React.Fragment key={p.pos}>
+            <div className="modal-label modal-label--inline">
+              <span className="pos-mini">
+                <PosPreview code={p.pos} size={24} color={p.color} />
+              </span>
+              <span>Définition&nbsp;{dirLabel(p.pos)}</span>
+            </div>
+            <input
+              ref={el => { inputRefs.current[p.pos] = el; }}
+              className="def-input"
+              type="text"
+              value={p.text}
+              onChange={e => setText(p.pos, e.target.value)}
+              placeholder="ex. astre du jour"
+              autoComplete="off"
+            />
+            <ColorSwatches
+              value={p.color || DEFAULT_DEF_COLOR}
+              onPick={v => setColor(p.pos, v)}
+            />
+          </React.Fragment>
+        ))}
+
+        <div className="modal-foot">
+          <button className="btn ghost" onClick={onCancel}>annuler</button>
+          <button className="btn primary" onClick={doSave} disabled={picks.length === 0}>valider</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PositionPicker({ picked, onToggle }) {
+  return (
+    <div className="pos-grid">
+      {POSITIONS.map(code => {
+        const isOn = picked.includes(code);
+        return (
+          <button key={code} type="button" className={`pos-card ${isOn ? 'on' : ''}`} onClick={() => onToggle(code)} title={code}>
+            <PosPreview code={code} size={22} active={isOn} />
+            {isOn && <span className="pos-badge">{picked.indexOf(code) + 1}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function dirLabel(code) {
+  const d = posDir(code);
+  return d === 'r' ? '→ droite'
+       : d === 'l' ? '← gauche'
+       : d === 'd' ? '↓ bas'
+       :             '↑ haut';
+}
+
+function PosPreview({ code, size = 24, active = false, color }) {
+  const arrowSize = Math.round(size * 0.7);
+  const pad = arrowSize + 2;
+  const wrap = size + pad * 2;
+  const tint = color || undefined;
+  return (
+    <span className="pos-preview" style={{ width: wrap, height: wrap }}>
+      <span
+        className={`pos-preview__cell ${active ? 'is-on' : ''}`}
+        style={{ width: size, height: size, backgroundColor: tint }}
+      >
+        <span
+          className="pos-preview__arrow"
+          style={{ ...arrowStyleFor(code, arrowSize), color: tint }}
+        >
+          <ArrowSvg code={code} size={arrowSize} stroke={2} />
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function ColorSwatches({ value, onPick }) {
+  return (
+    <div className="swatches" role="radiogroup" aria-label="Couleur de fond">
+      {DEF_COLORS.map(c => {
+        const isOn = c.value === value;
+        return (
+          <button
+            key={c.value}
+            type="button"
+            className={`swatch ${isOn ? 'on' : ''}`}
+            onClick={() => onPick(c.value)}
+            title={c.name}
+            aria-label={c.name}
+            aria-checked={isOn}
+            role="radio"
+          >
+            <span className="swatch-fill" style={{ backgroundColor: c.value }} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
